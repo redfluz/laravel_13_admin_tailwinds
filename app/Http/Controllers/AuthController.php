@@ -6,6 +6,7 @@ use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -31,9 +32,17 @@ class AuthController extends Controller
             return back()->withErrors(['email' => 'These credentials do not match our records.']);
         }
 
+        $user = Auth::user();
+        Auth::guard('web')->logout();
+        $user = Auth::loginUsingId($user->getAuthIdentifier(), $remember);
         $request->session()->regenerate();
+        DB::table(config('session.table'))
+            ->where('user_id', $user->getAuthIdentifier())
+            ->where('id', '!=', $request->session()->getId())
+            ->delete();
+        broadcast(new \App\Events\SessionRevoked((string) $user->getAuthIdentifier()));
 
-        Audit::signedIn(Auth::user(), $remember); /** @phpstan-ignore-line */
+        Audit::signedIn($user, $remember); /** @phpstan-ignore-line */
 
         return redirect()->intended('/');
     }
@@ -41,6 +50,13 @@ class AuthController extends Controller
     public function logout(Request $request): RedirectResponse
     {
         $user = Auth::user();
+
+        if ($user) {
+            DB::table(config('session.table'))
+                ->where('user_id', $user->getAuthIdentifier())
+                ->delete();
+            broadcast(new \App\Events\SessionRevoked((string) $user->getAuthIdentifier()));
+        }
 
         Auth::guard('web')->logout();
         $request->session()->invalidate();

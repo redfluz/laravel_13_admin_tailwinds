@@ -77,6 +77,11 @@ export default function Show({ contact, messages: initialMessages, recent_users,
 
         const channel = window.Echo.private(`chat.${authUser.id}`);
 
+        channel.listen('.SessionRevoked', () => {
+            window.Echo.disconnect();
+            window.location.assign('/login');
+        });
+
         channel.listen('.MessageSent', (data: { message: Message }) => {
             const incoming = data.message;
 
