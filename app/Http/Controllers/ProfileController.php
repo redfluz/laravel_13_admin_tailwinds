@@ -49,7 +49,9 @@ class ProfileController extends Controller
         $user = $request->user();
         $data = $request->validate([
             'current_password' => ['required', 'current_password'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', 'min:8', 'confirmed', 'different:current_password'],
+        ], [
+            'password.different' => 'The new password must be different from your current password.',
         ]);
 
         $user->password = Hash::make($data['password']);
