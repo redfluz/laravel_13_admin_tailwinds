@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\SessionRevoked;
 use App\Support\Audit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,7 @@ class AuthController extends Controller
     public function login(Request $request): RedirectResponse
     {
         $credentials = $request->validate([
-            'email'    => ['required', 'email'],
+            'email' => ['required', 'email'],
             'password' => ['required'],
         ]);
 
@@ -40,11 +41,11 @@ class AuthController extends Controller
             ->where('user_id', $user->getAuthIdentifier())
             ->where('id', '!=', $request->session()->getId())
             ->delete();
-        broadcast(new \App\Events\SessionRevoked((string) $user->getAuthIdentifier()));
+        broadcast(new SessionRevoked((string) $user->getAuthIdentifier()));
 
         Audit::signedIn($user, $remember); /** @phpstan-ignore-line */
 
-        return redirect()->intended('/');
+        return redirect('/dashboard');
     }
 
     public function logout(Request $request): RedirectResponse
@@ -55,7 +56,7 @@ class AuthController extends Controller
             DB::table(config('session.table'))
                 ->where('user_id', $user->getAuthIdentifier())
                 ->delete();
-            broadcast(new \App\Events\SessionRevoked((string) $user->getAuthIdentifier()));
+            broadcast(new SessionRevoked((string) $user->getAuthIdentifier()));
         }
 
         Auth::guard('web')->logout();

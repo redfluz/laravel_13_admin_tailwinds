@@ -4,12 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Page;
 use App\Models\PagePermission;
+use App\Models\Role;
 use App\Support\Authorization;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
-use Spatie\Permission\Models\Role;
 
 class PagePermissionController extends Controller
 {
@@ -57,6 +57,38 @@ class PagePermissionController extends Controller
             'pages.*.can_update' => ['boolean'],
             'pages.*.can_remove' => ['boolean'],
         ]);
+
+        $actorRole = $request->user()?->role;
+        $actorIsAdmin = (bool) $actorRole?->is_admin;
+        $targetRole = Role::query()->findOrFail($data['role_id']);
+
+        if ($targetRole->is_admin && ! $actorIsAdmin) {
+            return redirect('/page-permissions')->with('error', 'Only administrators can change an administrator role.');
+        }
+
+        if (! $actorIsAdmin) {
+            $ownPermissions = PagePermission::query()
+                ->where('role_id', $actorRole?->id)
+                ->get()
+                ->keyBy('page_id');
+            $existingPermissions = PagePermission::query()
+                ->where('role_id', $targetRole->id)
+                ->get()
+                ->keyBy('page_id');
+
+            foreach ($data['pages'] as $pageId => $actions) {
+                $own = $ownPermissions->get((int) $pageId);
+                $existing = $existingPermissions->get((int) $pageId);
+
+                foreach (['can_read', 'can_add', 'can_update', 'can_remove'] as $flag) {
+                    $enabling = ($actions[$flag] ?? false) && ! ($existing?->$flag ?? false);
+
+                    if ($enabling && ! ($own?->$flag ?? false)) {
+                        return redirect('/page-permissions')->with('error', 'You cannot grant permissions you do not have.');
+                    }
+                }
+            }
+        }
 
         foreach ($data['pages'] as $pageId => $actions) {
             PagePermission::updateOrCreate(

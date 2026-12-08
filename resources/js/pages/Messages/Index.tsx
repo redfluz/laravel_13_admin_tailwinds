@@ -34,7 +34,7 @@ export default function Index({ recent_users, all_users, status, error }: Props)
     const [selectedUserId, setSelectedUserId] = useState('');
     const [deleteContactTarget, setDeleteContactTarget] = useState<User | null>(null);
 
-    const handleStartChat = (e: React.FormEvent) => {
+    const handleStartChat = (e: React.SubmitEvent<HTMLFormElement>) => {
         e.preventDefault();
         if (selectedUserId) {
             router.visit(MessageController.show.url(parseInt(selectedUserId)));
@@ -56,13 +56,13 @@ export default function Index({ recent_users, all_users, status, error }: Props)
             <Head title="Messages" />
             <Nav />
 
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+            <div className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 py-2 sm:py-10">
                 <Flash status={status} error={error} />
 
-                <div className="bg-white shadow overflow-hidden sm:rounded-lg" style={{ height: '70vh' }}>
-                    <div className="flex h-full">
+                <div className="h-[calc(100dvh-8rem)] min-h-[24rem] overflow-hidden bg-white shadow sm:h-[70vh] sm:rounded-lg">
+                    <div className="flex h-full min-h-0">
                         
-                        <div className="w-80 border-r border-gray-200 flex flex-col">
+                        <div className="flex w-full flex-col border-r border-gray-200 md:w-80">
                             <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200">
                                 <span className="font-semibold text-gray-900">Conversations</span>
                                 <button

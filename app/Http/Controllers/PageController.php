@@ -32,7 +32,7 @@ class PageController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'min:1', 'max:100'],
-            'route_path' => ['required', 'string', 'min:1', 'max:200', 'unique:pages,route_path'],
+            'route_path' => ['required', 'string', 'min:1', 'max:200', 'starts_with:/', 'unique:pages,route_path'],
             'icon' => ['nullable', 'string', 'max:100'],
             'order' => ['nullable', 'integer'],
         ]);
@@ -58,7 +58,7 @@ class PageController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'min:1', 'max:100'],
-            'route_path' => ['required', 'string', 'min:1', 'max:200', Rule::unique('pages', 'route_path')->ignore($page->id)],
+            'route_path' => ['required', 'string', 'min:1', 'max:200', 'starts_with:/', Rule::unique('pages', 'route_path')->ignore($page->id)],
             'icon' => ['nullable', 'string', 'max:100'],
             'order' => ['nullable', 'integer'],
         ]);

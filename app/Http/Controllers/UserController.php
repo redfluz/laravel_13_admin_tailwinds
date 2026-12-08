@@ -55,7 +55,7 @@ class UserController extends Controller
         return Inertia::render('Users/Edit', [
             'user' => $user,
             'roles' => Authorization::roleNames(),
-            'current_role' => $user->getRoleNames()->first(),
+            'current_role' => $user->role?->name,
         ]);
     }
 
@@ -99,6 +99,10 @@ class UserController extends Controller
 
     public function destroy(Request $request, User $user): RedirectResponse
     {
+        if ($user->is($request->user())) {
+            return redirect('/users')->with('error', 'You cannot delete your own account.');
+        }
+
         Audit::deleted($request->user(), $user); /** @phpstan-ignore-line */
         $user->delete();
 

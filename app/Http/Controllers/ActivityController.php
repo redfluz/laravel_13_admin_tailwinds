@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Support\Authorization;
 use Inertia\Inertia;
 use Inertia\Response;
 use Spatie\Activitylog\Models\Activity;
@@ -11,7 +12,13 @@ class ActivityController extends Controller
 {
     public function index(): Response
     {
-        $activities = Activity::query()->latest()->limit(100)->get();
+        $user = auth()->user();
+
+        $activities = Activity::query()
+            ->when($user && ! Authorization::isAdmin($user), fn ($query) => $query->where('causer_id', $user?->id))
+            ->latest()
+            ->limit(100)
+            ->get();
 
         $causers = User::query()->get()->keyBy('id')->map(fn (User $u) => $u->name);
 

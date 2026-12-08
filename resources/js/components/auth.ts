@@ -15,6 +15,14 @@ export interface NavPage {
     can_remove: boolean;
 }
 
+export interface UnreadMessageNotice {
+    messageId: number;
+    senderId: number;
+    senderName: string;
+    preview: string;
+    createdAt: string;
+}
+
                                                                 
 export interface SharedProps {
     name: string;
@@ -26,6 +34,7 @@ export interface SharedProps {
         roles: string[];
         nav: NavPage[];
         unread_message_count: number;
+        unread_messages: UnreadMessageNotice[];
     };
 }
 
@@ -53,4 +62,8 @@ export function useNav(): NavPage[] {
 
 export function useUnreadMessageCount(): number {
     return (usePage().props as unknown as SharedProps).auth.unread_message_count;
+}
+
+export function useUnreadMessages(): UnreadMessageNotice[] {
+    return (usePage().props as unknown as SharedProps).auth.unread_messages ?? [];
 }

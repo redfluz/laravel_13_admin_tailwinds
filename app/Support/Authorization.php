@@ -4,41 +4,48 @@ namespace App\Support;
 
 use App\Models\Page;
 use App\Models\PagePermission;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
-use Spatie\Permission\Models\Role;
 
 class Authorization
 {
-    
     public static function allRoles(): Collection
     {
-        return Role::query()->where('guard_name', 'web')->orderBy('name')->get();
+        return Role::query()->orderBy('name')->get();
     }
 
-    
     public static function roleNames(): array
     {
         return static::allRoles()->pluck('name')->all();
     }
 
-    
     public static function syncRole(User $user, ?string $roleName): void
     {
         $roleName = trim((string) $roleName);
 
-        if ($roleName === '') {
-            $user->syncRoles([]);
+        $role = $roleName === ''
+            ? null
+            : Role::query()->where('name', $roleName)->first();
 
-            return;
-        }
-
-        $role = Role::query()->where('name', $roleName)->where('guard_name', 'web')->first();
-
-        $user->syncRoles($role ? [$role] : []);
+        $user->role_id = $role?->id;
+        $user->save();
     }
 
-    
+    public static function isAdmin(User $user): bool
+    {
+        return (bool) $user->role?->is_admin;
+    }
+
+    public static function hasAnotherAdminRole(int $excludeRoleId): bool
+    {
+        return Role::query()
+            ->where('is_admin', true)
+            ->whereKeyNot($excludeRoleId)
+            ->whereHas('users')
+            ->exists();
+    }
+
     public static function seedPermissionsForPage(Page $page): void
     {
         foreach (static::allRoles() as $role) {
@@ -48,7 +55,6 @@ class Authorization
         }
     }
 
-    
     public static function seedPermissionsForRole(int $roleId): void
     {
         foreach (Page::all() as $page) {
@@ -66,7 +72,7 @@ class Authorization
      */
     public static function pagesFor(User $user): array
     {
-        $role = $user->roles()->first();
+        $role = $user->role;
 
         if (! $role) {
             return [];
@@ -92,10 +98,10 @@ class Authorization
             $perm = $perms->first(fn (PagePermission $p) => $p->page_id === $page->id);
 
             return [
-                'name'       => $page->name,
+                'name' => $page->name,
                 'route_path' => $page->route_path,
-                'icon'       => $page->icon,
-                'can_add'    => $perm?->can_add ?? false,
+                'icon' => $page->icon,
+                'can_add' => $perm?->can_add ?? false,
                 'can_update' => $perm?->can_update ?? false,
                 'can_remove' => $perm?->can_remove ?? false,
             ];

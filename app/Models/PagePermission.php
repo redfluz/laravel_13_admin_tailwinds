@@ -22,8 +22,8 @@ class PagePermission extends Model
     protected $fillable = ['role_id', 'page_id', 'can_read', 'can_add', 'can_update', 'can_remove'];
 
     protected $casts = [
-        'can_read'   => 'boolean',
-        'can_add'    => 'boolean',
+        'can_read' => 'boolean',
+        'can_add' => 'boolean',
         'can_update' => 'boolean',
         'can_remove' => 'boolean',
     ];
@@ -35,6 +35,6 @@ class PagePermission extends Model
 
     public function role(): BelongsTo
     {
-        return $this->belongsTo(\Spatie\Permission\Models\Role::class);
+        return $this->belongsTo(Role::class);
     }
 }

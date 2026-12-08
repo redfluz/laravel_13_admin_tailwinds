@@ -4,11 +4,11 @@ namespace Database\Seeders;
 
 use App\Models\Page;
 use App\Models\PagePermission;
+use App\Models\Role;
 use App\Models\User;
 use App\Support\Authorization;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
-use Spatie\Permission\Models\Role;
 
 class DatabaseSeeder extends Seeder
 {
@@ -18,12 +18,15 @@ class DatabaseSeeder extends Seeder
     {
         $roleNames = ['admin', 'manager', 'viewer'];
 
-        
         foreach ($roleNames as $name) {
-            Role::firstOrCreate(['name' => $name, 'guard_name' => 'web']);
+            $role = Role::firstOrCreate(['name' => $name], ['is_admin' => $name === 'admin']);
+
+            if ($name === 'admin' && ! $role->is_admin) {
+                $role->is_admin = true;
+                $role->save();
+            }
         }
 
-        
         $pages = [
             ['name' => 'Users',            'route_path' => '/users',            'icon' => 'layout-list',         'order' => 10],
             ['name' => 'Roles',            'route_path' => '/roles',            'icon' => 'shield-check',        'order' => 20],
@@ -37,8 +40,7 @@ class DatabaseSeeder extends Seeder
             Authorization::seedPermissionsForPage($page);
         }
 
-        
-        $admin = Role::where('name', 'admin')->where('guard_name', 'web')->first();
+        $admin = Role::where('name', 'admin')->first();
 
         PagePermission::where('role_id', $admin->id)->update([
             'can_read' => true,
@@ -47,7 +49,6 @@ class DatabaseSeeder extends Seeder
             'can_remove' => true,
         ]);
 
-        
         $accounts = [
             ['name' => 'Site Administrator', 'email' => 'admin@example.com',   'role' => 'admin'],
             ['name' => 'Content Manager',    'email' => 'manager@example.com', 'role' => 'manager'],
@@ -64,7 +65,9 @@ class DatabaseSeeder extends Seeder
                 ]
             );
 
-            $user->syncRoles([$account['role']]);
+            $role = Role::where('name', $account['role'])->first();
+            $user->role_id = $role?->id;
+            $user->save();
         }
 
         $this->call(MessageSeeder::class);

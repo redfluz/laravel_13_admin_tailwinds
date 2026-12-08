@@ -9,7 +9,7 @@ test('page access follows the assigned role page permissions', function () {
 
     $admin = User::where('email', 'admin@example.com')->firstOrFail();
     $viewer = User::where('email', 'viewer@example.com')->firstOrFail();
-    $viewerRole = $viewer->roles()->firstOrFail();
+    $viewerRole = $viewer->role()->firstOrFail();
     $usersPage = Page::where('route_path', '/users')->firstOrFail();
 
     $this->actingAs($admin)->get('/users')->assertOk();

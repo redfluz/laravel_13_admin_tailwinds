@@ -27,15 +27,18 @@ class RequirePagePermission
             return redirect('/login');
         }
 
-        $role = $user->roles()->first();
+        $role = $user->role;
 
         if (! $role) {
             abort(403);
         }
 
+        if ($role->is_admin) {
+            return $next($request);
+        }
+
         $path = '/'.ltrim($request->path(), '/');
 
-        
         $page = Page::query()
             ->where(function ($q) use ($path) {
                 $q->where('route_path', $path)
@@ -44,7 +47,7 @@ class RequirePagePermission
             ->first();
 
         if (! $page) {
-            
+
             return $next($request);
         }
 
@@ -61,8 +64,7 @@ class RequirePagePermission
         };
 
         if (! ($perm?->$column ?? false)) {
-            
-            
+
             $previous = url()->previous();
             $current = $request->url();
 

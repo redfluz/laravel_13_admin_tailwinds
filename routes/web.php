@@ -8,15 +8,13 @@ use App\Http\Controllers\PagePermissionController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UserController;
-use App\Models\PagePermission;
 use Illuminate\Support\Facades\Route;
-
+use Inertia\Inertia;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/login', [AuthController::class, 'login']);
 });
-
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
@@ -24,29 +22,10 @@ Route::middleware('auth')->group(function () {
     Route::patch('/profile/email', [ProfileController::class, 'updateEmail']);
     Route::patch('/profile/password', [ProfileController::class, 'updatePassword']);
 
-    
-    Route::get('/', function () {
-        $user = auth()->user();
-        $role = $user?->roles()->first();
+    Route::get('/dashboard', fn () => Inertia::render('dashboard/page'))->name('dashboard');
 
-        if ($role) {
-            $firstAccessiblePage = PagePermission::query()
-                ->where('role_id', $role->id)
-                ->where('can_read', true)
-                ->with('page')
-                ->get()
-                ->sortBy(fn ($perm) => $perm->page?->order ?? 999)
-                ->first();
+    Route::redirect('/', '/dashboard');
 
-            if ($firstAccessiblePage?->page) {
-                return redirect($firstAccessiblePage->page->route_path);
-            }
-        }
-
-        return redirect('/messages');
-    });
-
-    
     Route::get('/users/export/pdf', [UserController::class, 'exportPdf'])->middleware('page:read');
     Route::get('/users', [UserController::class, 'index'])->middleware('page:read');
     Route::get('/users/create', [UserController::class, 'create'])->middleware('page:add');
@@ -56,7 +35,6 @@ Route::middleware('auth')->group(function () {
     Route::patch('/users/{user}', [UserController::class, 'update'])->middleware('page:update');
     Route::delete('/users/{user}', [UserController::class, 'destroy'])->middleware('page:remove');
 
-    
     Route::get('/roles', [RoleController::class, 'index'])->middleware('page:read');
     Route::get('/roles/create', [RoleController::class, 'create'])->middleware('page:add');
     Route::post('/roles', [RoleController::class, 'store'])->middleware('page:add');
@@ -65,7 +43,6 @@ Route::middleware('auth')->group(function () {
     Route::patch('/roles/{role}', [RoleController::class, 'update'])->middleware('page:update');
     Route::delete('/roles/{role}', [RoleController::class, 'destroy'])->middleware('page:remove');
 
-    
     Route::get('/pages', [PageController::class, 'index'])->middleware('page:read');
     Route::get('/pages/create', [PageController::class, 'create'])->middleware('page:add');
     Route::post('/pages', [PageController::class, 'store'])->middleware('page:add');
@@ -74,14 +51,11 @@ Route::middleware('auth')->group(function () {
     Route::patch('/pages/{page}', [PageController::class, 'update'])->middleware('page:update');
     Route::delete('/pages/{page}', [PageController::class, 'destroy'])->middleware('page:remove');
 
-    
     Route::get('/page-permissions', [PagePermissionController::class, 'index'])->middleware('page:read');
     Route::put('/page-permissions', [PagePermissionController::class, 'update'])->middleware('page:update');
 
-    
     Route::get('/activity', [ActivityController::class, 'index'])->middleware('page:read');
 
-    
     Route::get('/messages', [MessageController::class, 'index'])->name('messages.index');
     Route::get('/messages/{user}', [MessageController::class, 'show'])->name('messages.show');
     Route::post('/messages/{user}/send', [MessageController::class, 'send'])->name('messages.send');

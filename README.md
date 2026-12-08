@@ -15,10 +15,13 @@ composer install
 npm install
 php artisan key:generate
 php artisan migrate:fresh --seed
+php artisan storage:link
 composer run dev
 ```
 
 Run `composer run dev` to start development; it invokes `php artisan dev` to run the Laravel server, queue worker, and Vite. Open [http://localhost:8000](http://localhost:8000). The `migrate:fresh` command resets the configured database before seeding it.
+
+If message attachments (images or documents) don't appear, run `php artisan storage:link` to link `storage/app/public` into `public/storage`.
 The seeded accounts use `password`:
 
 | Role | Email |
